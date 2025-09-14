@@ -1,0 +1,129 @@
+<canvas></canvas>
+
+<style>
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-image: radial-gradient(dodgerblue, cyan, skyblue);
+  }
+</style>
+
+<script>
+  import { $ } from '@/utils/functions';
+  const canvas = $<HTMLCanvasElement>('canvas');
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const NUM_OF_PARTICLES = 500;
+  let widthCanvas = (canvas.width = window.innerWidth);
+  let heightCanvas = (canvas.height = window.innerHeight);
+  let mouse = {
+    x: undefined,
+    y: undefined,
+    radio: 140
+  };
+
+  class Particle {
+    x = Math.random() * widthCanvas;
+    y = Math.random() * heightCanvas;
+    particleRadio = getRandomNumber(10, 30);
+    speed = getRandomNumber(6,8);
+    randomAngleOfMovement = getRandomNumber(1, 360);
+    color = '#fff3';
+    vector = {
+      x: Math.cos(this.randomAngleOfMovement) * this.speed,
+      y: Math.sin(this.randomAngleOfMovement) * this.speed
+    };
+
+    draw() {
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.particleRadio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    moveBalls() {
+      this.x += this.vector.x;
+      this.y += this.vector.y;
+    }
+
+    checkColliSionOfBalls() {
+      if (this.x > widthCanvas || this.x < 0) this.vector.x *= -1;
+      if (this.y > heightCanvas || this.y < 0) this.vector.y *= -1;
+      if (this.x > widthCanvas) this.x = widthCanvas;
+      if (this.y > heightCanvas) this.y = heightCanvas;
+      if (this.x < 0) this.x = 0;
+      if (this.y < 0) this.y = 0;
+
+      //Distance Between the mouse and the current particle
+      let dx = mouse.x - this.x;
+      let dy = mouse.y - this.y;
+      let distance = Math.sqrt(dx * dx + dy * dy);
+      let maximumRange = mouse.radio + this.particleRadio;
+      let theMouseComeFromLeft = mouse.x < this.x;
+      let theMouseComeFromRight = !theMouseComeFromLeft;
+      let theMouseComeFromTop = mouse.y < this.y;
+      let theMouseComeFromBottom = !theMouseComeFromTop;
+      let maximumEdge = this.particleRadio * 5;
+      let maximumXDistance = widthCanvas - maximumEdge;
+      let maximumYDistance = heightCanvas - maximumEdge;
+
+      if (distance < maximumRange) {
+        if (theMouseComeFromLeft && this.x < maximumXDistance) {
+          this.x += this.speed;
+        }
+        if (theMouseComeFromRight && this.x > maximumEdge) {
+          this.x -= this.speed;
+        }
+        if (theMouseComeFromTop && this.y < maximumYDistance) {
+          this.y += this.speed;
+        }
+        if (theMouseComeFromBottom && this.y > maximumEdge) {
+          this.y -= this.speed;
+        }
+      }
+    }
+  }
+
+  let particles: Particle[] = [];
+
+  function getRandomNumber(min: number, max: number): number {
+    return Math.random() * (max - min) + min;
+  }
+
+  function reset() {
+    widthCanvas = canvas.width = window.innerWidth;
+    heightCanvas = canvas.height = window.innerHeight;
+    particles = [];
+    Array.from({ length: NUM_OF_PARTICLES }, _ => {
+      particles.push(new Particle());
+    });
+  }
+
+  function drawCanvas() {
+    ctx.clearRect(0, 0, widthCanvas, heightCanvas);
+    for (let i = 0; i < particles.length; i++) {
+      particles[i].draw();
+      particles[i].moveBalls();
+      particles[i].checkColliSionOfBalls();
+    }
+    requestAnimationFrame(drawCanvas);
+  }
+
+  function moveMouse(e: MouseEvent) {
+    mouse.x = e.x;
+    mouse.y = e.y;
+  }
+
+  function resetMouse() {
+    mouse.x = undefined;
+    mouse.y = undefined;
+  }
+
+  drawCanvas();
+  reset();
+  window.addEventListener('resize', reset);
+  document.addEventListener('mousemove', moveMouse);
+  document.addEventListener('mouseout', resetMouse);
+</script>
